@@ -1,3 +1,4 @@
+import { architecture, createArchitecture } from "./museumArchitecture";
 import { buildContemporaryWing } from "./contemporaryWing";
 import { buildActivities } from "./activities";
 import { addSkyBirds } from "./skyBirds";
@@ -94,6 +95,7 @@ export function buildWorld(scene: T.Scene) {
     wood = "#78513a",
     green = "#667b4c";
   const limestone = surfaceTexture("stone");
+  mat(architecture.concrete).map=limestone; mat(architecture.concrete).bumpMap=limestone; mat(architecture.concrete).bumpScale=.022;
   const sandstone = surfaceTexture("sandstone");
   const plaster = surfaceTexture("plaster");
   const paving = surfaceTexture("paving");
@@ -126,7 +128,7 @@ export function buildWorld(scene: T.Scene) {
     const map =
       i === 0 ? sandstone : [2, 7, 8].includes(i) ? plaster : limestone;
     return new T.MeshStandardMaterial({
-      color,
+      color:new T.Color(color).lerp(new T.Color(architecture.plaster),[4,9].includes(i)?.30:.69),
       map,
       bumpMap: map,
       bumpScale: i === 0 ? 0.045 : 0.021,
@@ -252,7 +254,7 @@ export function buildWorld(scene: T.Scene) {
   const tile = document.createElement("canvas");
   tile.width = tile.height = 256;
   const painter = tile.getContext("2d")!;
-  painter.fillStyle = "#fffbf2";
+  painter.fillStyle = "#e2e3df";
   painter.fillRect(0, 0, 256, 256);
   for (let vein = 0; vein < 16; vein++) {
     painter.beginPath();
@@ -260,16 +262,16 @@ export function buildWorld(scene: T.Scene) {
     painter.moveTo(start, 0);
     painter.bezierCurveTo(start - 40, 86, start + 95, 175, start + 70, 256);
     painter.lineWidth = 0.4 + rand();
-    painter.strokeStyle = "rgba(144,132,111,.18)";
+    painter.strokeStyle = "rgba(116,123,123,.15)";
     painter.stroke();
   }
-  painter.strokeStyle = "rgba(153,143,122,.37)";
+  painter.strokeStyle = "rgba(127,135,134,.25)";
   painter.strokeRect(0, 0, 256, 256);
   const tileTexture = new T.CanvasTexture(tile);
   tileTexture.colorSpace = T.SRGBColorSpace;
   tileTexture.wrapS = tileTexture.wrapT = T.RepeatWrapping;
   tileTexture.repeat.set((2 * A) / 2.6, (southEnd + A) / 2.6);
-  marble.material = mat(stone).clone();
+  marble.material = mat(architecture.floor).clone();
   marble.material.map = tileTexture;
   marble.material.bumpMap = tileTexture;
   marble.material.bumpScale = 0.014;
@@ -280,18 +282,19 @@ export function buildWorld(scene: T.Scene) {
   slab.lineTo(A, A);
   slab.lineTo(-A, A);
   slab.closePath();
+  const design=createArchitecture(scene,box,rod);
   const hole = new T.Path();
   hole.absarc(0, 0, D.openingRadius, 0, Math.PI * 2, true);
   slab.holes.push(hole);
   const balcony = mesh(
     new T.ExtrudeGeometry(slab, {
-      depth: 0.4,
+      depth: 0.61,
       bevelEnabled: false,
       curveSegments: 64,
     }),
-    stone,
+    architecture.concrete,
     0,
-    H - 0.4,
+    H - 0.61,
     0,
   );
   balcony.rotation.x = -Math.PI / 2;
@@ -308,6 +311,7 @@ export function buildWorld(scene: T.Scene) {
       y,
       y + 1.1,
     ]);
+    if (y >= H-.5) { design.glassGuard(x1,z1,x2,z2,y); return; }
     const count = Math.ceil(Math.hypot(x2 - x1, z2 - z1) / 2);
     for (let k = 0; k <= count; k++)
       cyl(
@@ -415,49 +419,24 @@ export function buildWorld(scene: T.Scene) {
     light.position.set(x,3.7,foyerMid+1.7);
     scene.add(light);
   }
-  const archRadius = stairInner - 0.7;
-  // A barrel vault joins the entrance portals above the double-height nave.
-  const vaultStart = stairTop + 0.2,
-    vaultEnd = southEnd - 0.5;
-  const vault = new T.Mesh(
-    new T.CylinderGeometry(
-      archRadius,
-      archRadius,
-      vaultEnd - vaultStart,
-      48,
-      1,
-      true,
-      -Math.PI / 2,
-      Math.PI,
-    ),
-    glazing(), 
-  );
-  vault.rotation.x = Math.PI / 2;
-  vault.scale.z = -1;
-  vault.position.set(0, 7.2, (vaultStart + vaultEnd) / 2);
+  const naveHalf = stairInner - .7;
+  const naveStart=stairTop+.2,naveEnd=southEnd-.5,naveMid=(naveStart+naveEnd)/2;
+  const vaultMaterial=glazing();
+  const vault=new T.Mesh(new T.PlaneGeometry(5.8,naveEnd-naveStart),vaultMaterial);
+  vault.rotation.x=-Math.PI/2;
+  vault.position.set(0,11.85,naveMid);
   scene.add(vault);
-  for (let rib = 0; rib <= 8; rib++) {
-    const angle = (Math.PI * rib) / 8;
-    const x = archRadius * Math.cos(angle),
-      y = 7.2 + archRadius * Math.sin(angle);
-    rod(v(x, y, vaultStart), v(x, y, vaultEnd), 0.075, gold);
-  }
-  for (const z of [stairTop + 0.2, southEnd - 0.5]) {
-    for (const side of [-1, 1]) {
-      const x = side * archRadius;
-      box(x, 3.6, z, 0.85, 7.2, 1.1, trim, true);
-      box(x, 0.25, z, 1.25, 0.5, 1.5, stone, true);
-      box(x, 7.05, z, 1.2, 0.38, 1.4, gold);
+  for(const side of [-1,1]){
+    box(side*(naveHalf+2.9)/2,11.8,naveMid,naveHalf-2.9,.48,naveEnd-naveStart,architecture.concrete);
+    box(side*(naveHalf+2.9)/2,11.54,naveMid,naveHalf-2.96,.06,naveEnd-naveStart,architecture.oak);
+    for(const z of [naveStart,naveEnd]){
+      box(side*naveHalf,5.85,z,.92,11.7,.85,architecture.concrete,true);
+      box(side*(naveHalf-.48),5.85,z,.071,11.62,.85,architecture.oak);
     }
-    for (const offset of [-0.36, 0.36])
-      mesh(
-        new T.TorusGeometry(archRadius, 0.44, 10, 64, Math.PI),
-        trim,
-        0,
-        7.2,
-        z + offset,
-      );
   }
+  for(const z of [naveStart,naveEnd])box(0,11.89,z,naveHalf*2+.86,.55,.87,architecture.concrete);
+  for(let z=naveStart;z<naveEnd;z+=2.5)
+    box(0,11.79,z,5.8,.09,.12,architecture.frame);
   for (const side of [-1, 1]) {
     box(
       (side * (A + stairOuter)) / 2,
@@ -506,89 +485,20 @@ export function buildWorld(scene: T.Scene) {
           h + 1.05,
         ]);
       }
-      rod(
-        v(side * edge, H + 1.02, stairTop),
-        v(side * edge, 1.02, stairFoot),
-        0.075,
-        gold,
-      );
-      for (let j = 0; j <= 10; j++)
-        cyl(
-          side * edge,
-          H * (1 - j / 10) + 0.5,
-          stairTop + (D.stairRun * j) / 10,
-          0.055,
-          1,
-          gold,
-        );
+      design.glassGuard(side*edge,stairTop,side*edge,stairFoot,H,0);
     }
     box(side * (A - 0.18), 7, hallMid, 0.36, 14, D.stairRun, stone, true);
   }
-  for (let j = 0; j < 64; j++) {
-    const a = (j * Math.PI) / 32,
-      b = ((j + 1) * Math.PI) / 32;
-    for (const h of [H + 0.45, H + 1.1])
-      rod(
-        v(D.openingRadius * Math.cos(a), h, D.openingRadius * Math.sin(a)),
-        v(D.openingRadius * Math.cos(b), h, D.openingRadius * Math.sin(b)),
-        0.055,
-        gold,
-      );
-    if (j % 2 === 0)
-      cyl(
-        D.openingRadius * Math.cos(a),
-        H + 0.55,
-        D.openingRadius * Math.sin(a),
-        0.07,
-        1.1,
-        gold,
-      );
+  // Cast-concrete piers retain the original support footprints.
+  for(let index=0;index<16;index++){
+    if(index%4===0)continue;
+    const a=index*Math.PI/8,r=A-1.5;
+    const x=Math.cos(a)*r,z=Math.sin(a)*r;
+    const height=17.7;
+    box(x,height/2,z,1.14,height,1.14,architecture.concrete);
+    blocks.push([x-.67,x+.67,z-.67,z+.67,0,height]);
   }
-  function column(x: number, z: number) {
-    cyl(x, D.corniceHeight / 2, z, 0.53, D.corniceHeight, trim);
-    for (const h of [0.22, H - 0.25, D.corniceHeight - 0.3]) {
-      cyl(x, h, z, 0.67, 0.4, stone);
-      cyl(x, h + 0.23, z, 0.59, 0.08, gold);
-    }
-    blocks.push([x - 0.67, x + 0.67, z - 0.67, z + 0.67, 0, D.corniceHeight]);
-  }
-  // A high clerestory and radial glazed roof.
-  for (let j = 0; j < 16; j++) {
-    const a = (j * Math.PI) / 8,
-      b = ((j + 1) * Math.PI) / 8;
-    const p = v(
-        (A - 1.5) * Math.cos(a),
-        D.corniceHeight,
-        (A - 1.5) * Math.sin(a),
-      ),
-      q = v((A - 1.5) * Math.cos(b), D.corniceHeight, (A - 1.5) * Math.sin(b));
-    if (j % 4 !== 0) column(p.x, p.z);
-    rod(p, q, 0.23, trim);
-    rod(p, v(0, D.corniceHeight + D.roofRise, 0), 0.095, gold);
-    const arch = new T.TorusGeometry(p.distanceTo(q) / 2, 0.18, 8, 30, Math.PI);
-    const m = mesh(
-      arch,
-      trim,
-      (p.x + q.x) / 2,
-      D.corniceHeight - p.distanceTo(q) / 2,
-      (p.z + q.z) / 2,
-    );
-    m.rotation.y = -Math.atan2(q.z - p.z, q.x - p.x);
-  }
-  const glass = new T.Mesh(
-    new T.ConeGeometry(A - 1.5, D.roofRise, 64, 1, true),
-    glazing(), 
-  );
-  glass.position.y = D.corniceHeight + D.roofRise / 2;
-  scene.add(glass);
-  for(const fraction of [.35,.68]){
-    const radius=(A-1.5)*fraction;
-    const height=D.corniceHeight+D.roofRise*(1-fraction)-.055;
-    for(let i=0;i<48;i++){
-      const a=i*Math.PI/24,b=(i+1)*Math.PI/24;
-      rod(v(Math.cos(a)*radius,height,Math.sin(a)*radius),v(Math.cos(b)*radius,height,Math.sin(b)*radius),.042,gold);
-    }
-  }
+  design.buildAtrium();
   cyl(0, 0.16, 0, D.planterRadius, 0.32, trim);
   cyl(0, 0.34, 0, D.planterRadius - 0.25, 0.22, "#7d8957");
   const bark = document.createElement("canvas");
@@ -939,6 +849,7 @@ export function buildWorld(scene: T.Scene) {
       (-side * Math.PI) / 2,
       5.5,
     );
+    if (i !== 3) design.luminousGallery(Math.min(side*(A+1.1),side*(outerWall-1.1)), Math.max(side*(A+1.1),side*(outerWall-1.1)),roomZ,y+H-.98,2.4);
     const layout = galleryLayouts[i];
     const position = (depthFraction: number, offset: number) =>
       [side * (A + (i===9?13:depth) * depthFraction), roomZ + w * offset] as const;
@@ -1088,7 +999,11 @@ export function buildWorld(scene: T.Scene) {
     rail(side*(A-.3),gardenEnd,side*(A-.3),gardenWing.north,0);
     rail(side*(A-.3),gardenWing.south,side*(A-.3),-A,0);
   }
-  const contemporary=buildContemporaryWing(scene,box,rail);
+  const promenadeMaterial=new T.MeshStandardMaterial({
+    color:architecture.oak,map:grain,bumpMap:grain,bumpScale:.019,roughness:.49,
+  });
+  const contemporary=buildContemporaryWing(scene,box,rail,(deck)=>finishBox(deck,promenadeMaterial));
+  design.skyPromenade();
   const sculptureTitle="Luminous Current";
   const sculptureLabel="Three suspended loops hold layers of translucent color. Circle the work below or look down from the Immersive Art viewing gallery.";
   const sculptureArt=contemporary.sculpture.children[0] as T.Mesh;
@@ -1336,6 +1251,7 @@ export function buildWorld(scene: T.Scene) {
   shade.position.set(1, 0.016, 1);
   scene.add(shade);
   rail(-A, -A + 0.08, A, -A + 0.08, H);
+  design.finish();
   for (let j = 0; j < 10; j++) {
     const x = (j % 2 ? 1 : -1) * (A - 2 - rand() * 3),
       z = -A - 2 - rand() * (D.gardenLength - 8);
@@ -1603,8 +1519,8 @@ export function buildWorld(scene: T.Scene) {
     ambient.intensity=T.MathUtils.lerp(ambient.intensity,preset.ambient,l);
     mixColor(fog.color,preset.fog,l);
     mixColor(cloudMaterial.color,preset.cloud,l);
-    mixColor(glass.material.uniforms.tint.value,preset.cloud,l);
-    mixColor(vault.material.uniforms.tint.value,preset.cloud,l);
+    design.setLight(cloudMaterial.color,nightAmount,sunsetAmount);
+    mixColor(vaultMaterial.uniforms.tint.value,preset.cloud,l);
     mixColor(sky.material.uniforms.horizon.value,preset.horizon,l);
     mixColor(sky.material.uniforms.zenith.value,preset.zenith,l);
     mixColor(sky.material.uniforms.lightColor.value,preset.sun,l);

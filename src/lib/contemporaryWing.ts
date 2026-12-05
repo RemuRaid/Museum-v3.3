@@ -3,11 +3,14 @@ import { dimensions as D, gardenEnd, gardenWing, sculptureVoid, skyGallery, stai
 import { glazing } from "./glazing";
 import type { LightingMode } from "./lighting";
 
-type Box = (x:number,y:number,z:number,w:number,h:number,d:number,color:string,solid?:boolean)=>T.Mesh;
+type Box = (x:number,y:number,z:number,w:number,h:number,d:number,color:string,solid?:boolean)=>
+  T.Mesh<T.BufferGeometry,T.MeshStandardMaterial>;
 type Rail = (x1:number,z1:number,x2:number,z2:number,y:number)=>void;
 const pale="#e5dfd2", stone="#ccc6b9", metal="#838d8e", deep="#3a5050";
 
-export function buildContemporaryWing(scene:T.Scene, box:Box, rail:Rail) {
+export function buildContemporaryWing(
+  scene:T.Scene, box:Box, rail:Rail, finishPromenade:(mesh:ReturnType<Box>)=>void,
+) {
   const H=D.floorHeight, A=D.atriumHalf;
   const h=sculptureVoid;
   const x=(h.west+h.east)/2, z=(h.north+h.south)/2;
@@ -19,7 +22,7 @@ export function buildContemporaryWing(scene:T.Scene, box:Box, rail:Rail) {
   // Cut a rectangular opening, leaving a continuous gallery on all four sides.
   const roomNorth=-D.galleryWidth*1.5, roomSouth=-D.galleryWidth*.5;
   function slab(left:number,right:number,north:number,south:number) {
-    box((left+right)/2,H-.2,(north+south)/2,right-left,.4,south-north,pale);
+    return box((left+right)/2,H-.2,(north+south)/2,right-left,.4,south-north,pale);
   }
   slab(A,h.west,roomNorth,roomSouth);
   slab(h.east,gallery.west,roomNorth,roomSouth);
@@ -65,8 +68,8 @@ export function buildContemporaryWing(scene:T.Scene, box:Box, rail:Rail) {
   }
 
   // The glass promenade is a public connection through the east wing.
-  slab(gallery.west,gallery.east,gallery.north,gallery.south);
-  box((gallery.west+gallery.east)/2,H+6.5,middleZ,width,.32,length,pale);
+  finishPromenade(slab(gallery.west,gallery.east,gallery.north,gallery.south));
+
   for(const end of [gallery.north,gallery.south])
     box((gallery.west+gallery.east)/2,H+3.2,end,width,6.4,.24,pale,true);
   for(let p=gallery.north;p<gallery.south;p+=5){
