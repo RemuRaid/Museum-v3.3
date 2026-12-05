@@ -128,7 +128,7 @@
           {lighting}
           {touchInput}
           onPrompt={(v) => (prompt = v)}
-          onPlace={(v) => (place = v)}
+          onPlace={(v) => { place = v; sound?.setOutdoor(v === "Sculpture Garden"); }}
           onInspect={inspect}
         />
       </svelte:boundary>{/if}

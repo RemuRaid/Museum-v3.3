@@ -1,0 +1,32 @@
+import * as T from "three";
+import { dimensions as D, gardenEnd } from "./dimensions";
+
+export function addSkyBirds(scene: T.Scene) {
+  const wings = new T.BufferGeometry();
+  wings.setAttribute("position", new T.Float32BufferAttribute([
+    0,0,-.14, 0,0,.22, .54,0,.15,
+    .54,0,.15, 0,0,-.14, .8,0,.24,
+  ],3));
+  const flock = new T.InstancedMesh(wings,new T.MeshBasicMaterial({
+    color:"#525e70",side:T.DoubleSide,fog:true,
+  }),14);
+  flock.frustumCulled=false;
+  scene.add(flock);
+  const bird=new T.Object3D(),wing=new T.Object3D();
+  return (time:number)=>{
+    for(let i=0;i<7;i++){
+      const angle=time*.095-i*.16, radius=24+i*1.65;
+      bird.position.set(Math.sin(angle)*radius,4.5+i*.46+Math.sin(angle*2+i)*.8,
+        gardenEnd-22+Math.cos(angle)*D.gardenLength*.28);
+      bird.rotation.y=Math.atan2(Math.cos(angle)*radius,-Math.sin(angle)*D.gardenLength*.28);
+      bird.updateMatrix();
+      for(const side of [-1,1]){
+        wing.scale.x=side;
+        wing.rotation.z=side*(.18+Math.sin(time*5.2+i)*.71);
+        wing.updateMatrix();
+        flock.setMatrixAt(i*2+(side+1)/2,bird.matrix.clone().multiply(wing.matrix));
+      }
+    }
+    flock.instanceMatrix.needsUpdate=true;
+  };
+}

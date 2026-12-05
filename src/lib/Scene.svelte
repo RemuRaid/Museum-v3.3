@@ -11,7 +11,7 @@
     dimensions as D,
     insideFloor,
     surfaceHeight as floor,
-    liftZ,
+
     spawnZ,
     southEnd,
     stairTop,
@@ -57,7 +57,7 @@
     pitch = 0.12,
     time = 0,
     velocity = 0,
-    prompt = "",
+
     target: (typeof world.exhibits)[number] | undefined;
   function valid(x: number, z: number) {
     const y = pos.y,
@@ -90,10 +90,7 @@
     if (e.code === "KeyE" && !e.repeat) interact();
   }
   function interact() {
-    if (prompt.includes("lift")) {
-      pos.y = pos.y > D.floorHeight / 2 ? 0 : D.floorHeight;
-      velocity = 0;
-    } else if (target) {
+    if (target) {
       if (target.roomIndex === 4) {
         world.awaken();
         const m = target.art.material;
@@ -184,14 +181,7 @@
       delta.copy(e.p).sub(cam.position);
       return delta.length() < 4.8 && delta.normalize().dot(dir) > 0.89;
     });
-    prompt =
-      Math.hypot(pos.x, pos.z - liftZ) < 2
-        ? "Use lift · " +
-          (pos.y > D.floorHeight / 2 ? "ground floor" : "second floor")
-        : target
-          ? "Inspect " + target.title
-          : "";
-    onPrompt(prompt);
+    onPrompt(target ? "Inspect " + target.title : "");
     onPlace(
       Math.abs(pos.x) > D.atriumHalf
         ? rooms[

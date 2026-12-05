@@ -1,10 +1,12 @@
+import { addSkyBirds } from "./skyBirds";
+import { glazing } from "./glazing";
 import {
   dimensions as D,
   outerWall,
   stairTop,
   stairFoot,
   southEnd,
-  liftZ,
+
   gardenEnd,
   courtZ,
   stairInner,
@@ -292,8 +294,8 @@ export function buildWorld(scene: T.Scene) {
   balcony.rotation.x = -Math.PI / 2;
   const v = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
   const hallMid = (stairTop + stairFoot) / 2;
-  // The vestibule is open through both stories. The rear bridge serves the lift.
-  box(0, H - 0.2, liftZ, 2 * A, 0.4, D.rearLanding, stone);
+  // The vestibule is open through both stories. The rear landing connects the two stairs.
+  box(0, H - 0.2, stairFoot + D.rearLanding / 2, 2 * A, 0.4, D.rearLanding, stone);
   function rail(x1: number, z1: number, x2: number, z2: number, y: number) {
     blocks.push([
       Math.min(x1, x2) - 0.07,
@@ -327,9 +329,9 @@ export function buildWorld(scene: T.Scene) {
   rail(foyerHalf, southEnd, A, southEnd, 0);
   const foyerMid = (southEnd + foyerEnd) / 2;
   const foyerDepth = foyerEnd - southEnd;
-  const foyerWall = "#374a43";
-  box(0, -0.2, foyerMid, 2 * foyerHalf, 0.4, foyerDepth, wood);
-  box(0, 4.9, foyerMid, 2 * foyerHalf, 0.26, foyerDepth, foyerWall);
+  const foyerWall = "#e6d6bf";
+  finishBox(box(0,-.2,foyerMid,2*foyerHalf,.4,foyerDepth,stone),pathFinish);
+  box(0,4.9,foyerMid,2*foyerHalf,.26,foyerDepth,"#9e8465");
   box(0, 2.45, foyerEnd, 2 * foyerHalf, 4.9, 0.35, foyerWall, true);
   for (const side of [-1, 1])
     box(
@@ -370,10 +372,37 @@ export function buildWorld(scene: T.Scene) {
   );
   const screenZ = foyerMid + 0.55;
   box(-1, 2.45, screenZ, 10, 4.9, 0.42, foyerWall, true);
-  box(-1, 1.96, screenZ + 0.23, 6.3, 2.55, 0.08, stone);
-  sign("THE MUSEUM OF WORLDS", -1, 2.45, screenZ + 0.29, 0, 5.7);
-  sign("Galleries  →", -1, 1.63, screenZ + 0.29, 0, 3.2);
-  sign("Atrium", portal, 3.98, southEnd + 0.25, 0, 2.5);
+
+  const wainscot="#ad916f";
+  box(-1,.48,screenZ+.235,10,.96,.06,wainscot);
+  box(-1,1,screenZ+.27,10,.09,.13,trim);
+  sign("THE MUSEUM OF WORLDS",-1,3.12,screenZ+.25,0,5.7);
+  sign("Main Hall  →",-1,2.4,screenZ+.25,0,3.2);
+  for(const side of [-1,1]){
+    const wall=side*(foyerHalf-.2);
+    box(wall,.49,foyerMid,.11,.98,foyerDepth,wainscot);
+    box(wall,1,foyerMid,.19,.09,foyerDepth,trim);
+    box(wall,4.53,foyerMid,.28,.19,foyerDepth,trim);
+    for(const z of [foyerMid-3,foyerMid+1,foyerMid+5]){
+      box(wall,2.77,z,.3,3.65,.3,trim);
+      box(wall,.17,z,.46,.34,.49,stone);
+    }
+    const jamb=portal+side*1.5;
+    box(jamb,1.19,screenZ,.18,2.38,.44,trim);
+    box(jamb+side*.16,1.17,screenZ+.66,.13,2.34,1.3,"#35493b");
+    for(const h of [.62,1.72])box(jamb+side*.085,h,screenZ+.65,.035,.8,1.03,"#58664f");
+    box(jamb+side*.077,1.09,screenZ+1.13,.055,.22,.055,gold);
+  }
+  mesh(new T.TorusGeometry(1.5,.11,10,48,Math.PI),trim,portal,2.38,screenZ+.1);
+  sign("Main Hall",portal,4.27,screenZ+.13,0,2.3);
+  sign("Atrium",portal,3.98,southEnd+.25,0,2.5);
+  const deskZ=screenZ+2.7;
+  box(-3.8,.89,deskZ,2.35,.15,1.08,wood,true);
+  for(const x of [-4.74,-2.86])for(const z of [deskZ-.39,deskZ+.39]){
+    box(x,.42,z,.14,.84,.14,wood,true);
+  }
+  for(let i=0;i<7;i++)box(-3.8+(i%2)*.055,1+i*.054,deskZ,.87,.046,.61,i%2?"#a18160":"#35493b");
+  sign("Visitor guides",-3.8,.73,deskZ+.55,0,1.6);
   const sconce = new T.MeshStandardMaterial({
     color: "#ffe4aa",
     emissive: "#eaaa55",
@@ -390,6 +419,17 @@ export function buildWorld(scene: T.Scene) {
       );
     }
   }
+
+  for(const z of [foyerMid-3,foyerMid+1,foyerMid+5])
+    box(0,4.57,z,2*foyerHalf,.18,.22,trim);
+  for(const x of [-2,5.5]){
+    box(x,4.27,screenZ+1.7,.055,.6,.055,gold);
+    box(x,3.98,screenZ+1.7,.69,.13,.52,gold);
+    box(x,3.88,screenZ+1.7,.55,.1,.4,trim).material=sconce;
+    const light=new T.PointLight("#ffdaae",37,9,2);
+    light.position.set(x,3.7,screenZ+1.7);
+    scene.add(light);
+  }
   const archRadius = stairInner - 0.7;
   // A barrel vault joins the entrance portals above the double-height nave.
   const vaultStart = stairTop + 0.2,
@@ -405,13 +445,7 @@ export function buildWorld(scene: T.Scene) {
       -Math.PI / 2,
       Math.PI,
     ),
-    new T.MeshBasicMaterial({
-      color: "#e6efdf",
-      transparent: true,
-      opacity: 0.13,
-      side: T.DoubleSide,
-      depthWrite: false,
-    }),
+    glazing(), 
   );
   vault.rotation.x = Math.PI / 2;
   vault.scale.z = -1;
@@ -602,16 +636,18 @@ export function buildWorld(scene: T.Scene) {
   }
   const glass = new T.Mesh(
     new T.ConeGeometry(A - 1.5, D.roofRise, 64, 1, true),
-    new T.MeshBasicMaterial({
-      color: "#fff4cf",
-      transparent: true,
-      opacity: 0.09,
-      side: T.DoubleSide,
-      depthWrite: false,
-    }),
+    glazing(), 
   );
   glass.position.y = D.corniceHeight + D.roofRise / 2;
   scene.add(glass);
+  for(const fraction of [.35,.68]){
+    const radius=(A-1.5)*fraction;
+    const height=D.corniceHeight+D.roofRise*(1-fraction)-.055;
+    for(let i=0;i<48;i++){
+      const a=i*Math.PI/24,b=(i+1)*Math.PI/24;
+      rod(v(Math.cos(a)*radius,height,Math.sin(a)*radius),v(Math.cos(b)*radius,height,Math.sin(b)*radius),.042,gold);
+    }
+  }
   cyl(0, 0.16, 0, D.planterRadius, 0.32, trim);
   cyl(0, 0.34, 0, D.planterRadius - 0.25, 0.22, "#7d8957");
   const bark = document.createElement("canvas");
@@ -1098,11 +1134,6 @@ export function buildWorld(scene: T.Scene) {
   rail(-A + 0.3, gardenEnd + 0.3, A - 0.3, gardenEnd + 0.3, 0);
   for (const side of [-1, 1])
     rail(side * (A - 0.3), gardenEnd + 0.3, side * (A - 0.3), -A, 0);
-  for (const h of [0, H]) {
-    cyl(0, h + 0.035, liftZ, 1.7, 0.07, gold);
-    box(0, h + 1.5, southEnd - 0.17, 2.9, 3, 0.2, wood, true);
-    sign("LIFT", 0, h + 1.8, southEnd - 0.3, Math.PI);
-  }
   const water = new T.ShaderMaterial({
     uniforms: { clock: { value: 0 } },
     vertexShader:
@@ -1133,6 +1164,20 @@ export function buildWorld(scene: T.Scene) {
     surface.position.set(basin.position.x, 0.518, basin.position.z);
     scene.add(surface);
   }
+
+  const cloudMaterial=new T.MeshBasicMaterial({
+    color:"#cadbea",transparent:true,opacity:.73,depthWrite:false,
+  });
+  cloudMaterial.onBeforeCompile=(shader)=>{
+    shader.vertexShader="varying vec3 cloudView; varying vec3 cloudNormal;\n"+shader.vertexShader.replace(
+      "#include <project_vertex>",
+      "#include <project_vertex>\ncloudView=-mvPosition.xyz; cloudNormal=normalize(normalMatrix*normal);"
+    );
+    shader.fragmentShader="varying vec3 cloudView; varying vec3 cloudNormal;\n"+shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      "diffuseColor.a *= smoothstep(.06,.85,abs(dot(normalize(cloudView),normalize(cloudNormal))));\n#include <opaque_fragment>"
+    );
+  };
   const clouds: T.Mesh[] = [];
   for (let j = 0; j < 120; j++) {
     const a = rand() * 6.28,
@@ -1160,6 +1205,7 @@ export function buildWorld(scene: T.Scene) {
       mesh(orb, green, Math.cos(a) * r, 5, Math.sin(a) * r, 5, 0.8, 5);
     }
   }
+  clouds.forEach(cloud=>cloud.material=cloudMaterial);
   const sky = new T.Mesh(
     new T.SphereGeometry(190, 48, 24),
     new T.ShaderMaterial({
@@ -1195,7 +1241,7 @@ export function buildWorld(scene: T.Scene) {
   );
   scene.add(sky);
   scene.background = new T.Color("#ecd5b3");
-  const fog = new T.FogExp2("#f5dcb9", 0.01);
+  const fog = new T.FogExp2("#f5dcb9", 0.012);
   scene.fog = fog;
   const ambient = new T.HemisphereLight("#fff1d6", "#ccae8b", 2.1);
   scene.add(ambient);
@@ -1542,6 +1588,7 @@ export function buildWorld(scene: T.Scene) {
     immersive.z,
   );
   scene.add(ribbons);
+  const updateBirds=addSkyBirds(scene);
   return {
     setLighting(mode: LightingMode) {
       const preset = lightingPresets[mode],
@@ -1553,7 +1600,9 @@ export function buildWorld(scene: T.Scene) {
       ambient.groundColor.setHex(night ? 0xa89790 : 0xccae8b);
       ambient.intensity = preset.ambient;
       fog.color.setHex(preset.fog);
-      mat("#fff1d4").color.setHex(preset.cloud);
+      cloudMaterial.color.setHex(preset.cloud);
+      glass.material.uniforms.tint.value.setHex(preset.cloud);
+      vault.material.uniforms.tint.value.setHex(preset.cloud);
       sky.material.uniforms.horizon.value.setHex(preset.horizon);
       sky.material.uniforms.zenith.value.setHex(preset.zenith);
       sky.material.uniforms.lightColor.value.setHex(preset.sun);
@@ -1575,6 +1624,7 @@ export function buildWorld(scene: T.Scene) {
     update(t: number, position: T.Vector3) {
       lightGallery(position);
       visitors.update(t);
+      updateBirds(t);
       planting.update(t);
       dapple.rotation.z = 0.035 * Math.sin(t * 0.28);
       water.uniforms.clock.value = t;

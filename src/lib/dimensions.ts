@@ -14,14 +14,13 @@ export const dimensions = {
   stairOffset: 12,
   stairSteps: 42,
   rearLanding: 5,
-  gardenLength: 31,
+  gardenLength: 43,
 };
 const d = dimensions;
 export const outerWall = d.atriumHalf + d.galleryDepth;
 export const stairTop = d.atriumHalf;
 export const stairFoot = stairTop + d.stairRun;
 export const southEnd = stairFoot + d.rearLanding;
-export const liftZ = stairFoot + d.rearLanding / 2;
 export const foyerHalf = 8;
 export const foyerEnd = southEnd + 13;
 export const foyerDoor = { left: 4, right: 7 };

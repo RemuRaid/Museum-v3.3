@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-To try it on another device on the same Wi-Fi, use `npm run dev -- --host 0.0.0.0` and open the Network URL Vite prints. On desktop, use WASD and the mouse. On a phone or tablet, use the on-screen thumbstick, drag to look, and tap the action button to inspect or use the lift.
+To try it on another device on the same Wi-Fi, use `npm run dev -- --host 0.0.0.0` and open the Network URL Vite prints. On desktop, use WASD and the mouse. On a phone or tablet, use the on-screen thumbstick, drag to look, and tap the action button to inspect exhibits.
 
 ## Publish on GitHub Pages
 

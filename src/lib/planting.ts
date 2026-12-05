@@ -64,7 +64,7 @@ export function addPlanting(scene: T.Scene) {
     }
   }
   // The fern colonies and fallen leaves stay within the limestone rim.
-  for (let i = 0; i < 36; i++) {
+  for (let i = 0; i < 48; i++) {
     const a = i * 2.39996,
       r = D.planterRadius * (0.24 + random() * 0.55);
     fern(Math.cos(a) * r, 0.45, Math.sin(a) * r, 0.4 + random() * 0.64);
@@ -120,7 +120,7 @@ export function addPlanting(scene: T.Scene) {
   }
   // Plant outside the garden loop and leave the north terrace open.
   for (const side of [-1, 1]) {
-    for (let i = 0; i < 38; i++) {
+    for (let i = 0; i < 62; i++) {
       const x = side * (D.atriumHalf * 0.71 + random() * 3.4),
         z = -D.atriumHalf - 3 - random() * (D.gardenLength - 11);
       for (let j = 0; j < 8; j++)
