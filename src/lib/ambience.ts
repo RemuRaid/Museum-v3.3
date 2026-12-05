@@ -87,18 +87,27 @@ export function ambience() {
   playChord();
   const musicTimer=window.setInterval(playChord,8500);
   birdTimer=window.setTimeout(birds,1300);
-  let outdoor=false, inCafé=false;
+  let outdoor=false, caféPresence=0, night=false;
+  function caféVolume(){
+    café.gain.setTargetAtTime(caféPresence * (night ? .069 : .055),ctx.currentTime,.7);
+  }
   return {
     effect,
-    setCafé(value:boolean) {
-      if(value===inCafé)return;
-      inCafé=value;
-      café.gain.setTargetAtTime(value?.055:0,ctx.currentTime,.55);
+    setCafé(place:string) {
+      const presence=place==="Café Sol"?1:place==="Entrance Hall"&&night?.19:0;
+      if(presence===caféPresence)return;
+      caféPresence=presence;
+      caféVolume();
+    },
+    setNight(value:boolean) {
+      night=value;
+      caféVolume();
+      outdoors.gain.setTargetAtTime(outdoor?(night?.46:.83):.035,ctx.currentTime,.65);
     },
     setOutdoor(value:boolean) {
       if(value===outdoor)return;
       outdoor=value;
-      outdoors.gain.setTargetAtTime(value?.83:.035,ctx.currentTime,.65);
+      outdoors.gain.setTargetAtTime(value?(night?.46:.83):.035,ctx.currentTime,.65);
     },
     mute(value:boolean) {
       master.gain.setTargetAtTime(value?0:.48,ctx.currentTime,.12);

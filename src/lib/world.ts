@@ -1,3 +1,4 @@
+import { buildContemporaryWing } from "./contemporaryWing";
 import { buildActivities } from "./activities";
 import { addSkyBirds } from "./skyBirds";
 import { glazing } from "./glazing";
@@ -9,6 +10,7 @@ import {
   southEnd,
 
   gardenEnd,
+  gardenWing, sculptureVoid, skyDoorways, skyGallery, sculpturePassageX, terrace,
   courtZ,
   stairInner,
   stairOuter,
@@ -833,38 +835,45 @@ export function buildWorld(scene: T.Scene) {
       depth = D.galleryDepth;
     const wallH = H - 0.4,
       wallY = y + wallH / 2;
-    box(roomX, y - 0.2, roomZ, depth, 0.4, w, stone);
-    finishBox(
-      box(roomX, wallY, roomZ - w / 2, depth, wallH, 0.28, color, true),
-      galleryFinishes[i],
-    );
-    if (i % 3 === 2)
-      finishBox(
-        box(roomX, wallY, roomZ + w / 2, depth, wallH, 0.28, color, true),
-        galleryFinishes[i],
-      );
-    finishBox(
-      box(side * outerWall, wallY, roomZ, 0.35, wallH, w, color, true),
-      galleryFinishes[i],
-    );
-    if (i === 0 || i === 2 || i === 3) {
-      const base = i === 0 ? "#bd9969" : i === 2 ? "#493329" : "#b4b3a5";
+
+    const finish = galleryFinishes[i];
+    const wall = (ax:number, az:number, width:number, length:number) =>
+      finishBox(box(ax, wallY, az, width, wallH, length, color, true), finish);
+    const nearZ = roomZ-w/2;
+    if (i !== 9) box(roomX, y-.2, roomZ, depth, .4, w, stone);
+    const passage = i===0 || i===3 ? gardenWing.doorX : i===4 ? sculpturePassageX : undefined;
+    if(passage!==undefined){
+      const intervals:[[number,number],[number,number]]=[[A,passage-1.65],[passage+1.65,outerWall]];
+      for(const [low,high] of intervals)wall(side*(low+high)/2,nearZ,high-low,.28);
+      box(side*passage,y+wallH-.475,nearZ,3.3,.95,.32,trim,true);
+    } else {
+      wall(roomX,nearZ,depth,.28);
+    }
+    if (i % 3 === 2) wall(roomX,roomZ+w/2,depth,.28);
+    const skyDoor = skyDoorways.find(doorway => doorway.room===i);
+    if(skyDoor){
+      const intervals=[[nearZ,skyDoor.z-1.75],[skyDoor.z+1.75,roomZ+w/2]];
+      for(const [low,high] of intervals)wall(outerWall,(low+high)/2,.35,high-low);
+      box(outerWall,y+wallH-.55,skyDoor.z,.38,1.1,3.5,trim,true);
+    } else wall(side*outerWall,roomZ,.35,w);
+    if (i === 0 || i === 2) {
+      const base = i === 0 ? "#bd9969" : "#493329";
       if (i === 2) {
         mat(base).map = grain;
         mat(base).bumpMap = grain;
       }
       finishBox(
-        box(roomX, y + 0.58, roomZ - w / 2 + 0.19, depth, 1.14, 0.12, base),
+        box(i===0?-(gardenWing.doorX+1.65+outerWall)/2:roomX, y + 0.58, roomZ - w / 2 + 0.19, i===0?outerWall-gardenWing.doorX-1.65:depth, 1.14, 0.12, base),
         mat(base),
       );
       if (i === 0)
         for (let k = 0; k < 11; k++) {
           const px = roomX + (k - 5) * 2.8;
+          if(Math.abs(px+gardenWing.doorX)<3.1)continue;
           box(px, y + 1.48, roomZ - w / 2 + 0.182, 2.15, 0.12, 0.09, base);
           box(px, y + 1.29, roomZ - w / 2 + 0.187, 0.31, 0.24, 0.09, base);
         }
-      if (i === 3)
-        box(roomX, y + 1.14, roomZ - w / 2 + 0.25, depth, 0.06, 0.08, gold);
+      
     }
     for (const offset of [-1, 1]) {
       const px = side * (A + 1.35),
@@ -882,7 +891,10 @@ export function buildWorld(scene: T.Scene) {
           0.24,
         );
     }
-    box(roomX, y + H - 0.36, roomZ, depth, 0.32, w, trim);
+    if(i===3){
+      box((A+sculptureVoid.west)/2,H-.36,roomZ,sculptureVoid.west-A,.32,w,trim);
+      box((sculptureVoid.east+outerWall)/2,H-.36,roomZ,outerWall-sculptureVoid.east,.32,w,trim);
+    }else box(roomX, y + H - .36, roomZ, depth, .32, w, trim);
     const cheek = (w - D.galleryDoor) / 2;
     for (const edge of [-1, 1]) {
       box(
@@ -895,6 +907,7 @@ export function buildWorld(scene: T.Scene) {
         trim,
         true,
       );
+      if(skyDoor && edge===1)continue;
       // Shallow display alcoves flank the triptych at the end of each room.
       box(
         side * (outerWall - 1.1),
@@ -928,7 +941,7 @@ export function buildWorld(scene: T.Scene) {
     );
     const layout = galleryLayouts[i];
     const position = (depthFraction: number, offset: number) =>
-      [side * (A + depth * depthFraction), roomZ + w * offset] as const;
+      [side * (A + (i===9?13:depth) * depthFraction), roomZ + w * offset] as const;
     for (const [u, offset, length, width, kind] of layout.displays) {
       const [px, pz] = position(u, offset);
       const height = { bench: 0.48, case: 0.88, plinth: 0.76, screen: 0.7 }[
@@ -987,8 +1000,8 @@ export function buildWorld(scene: T.Scene) {
     }
     for (let j = 0; j < 3; j++) {
       const [u, offset] = layout.studies[j];
-      const [px, pz] = position(u, offset);
-      if (u < 0.95) {
+      const [px, pz] = position(u, i===9&&j===1?.16:offset);
+      if (u < 0.95 || i===9) {
         box(px + side * 0.24, y + 2.25, pz, 0.42, 4.5, 3.55, trim, true);
         box(px + side * 0.25, y + 0.12, pz, 0.95, 0.24, 3.75, stone, true);
       }
@@ -1002,7 +1015,7 @@ export function buildWorld(scene: T.Scene) {
         art: m,
       });
     }
-    const [x, z] = position(...layout.centerpiece);
+    const [x, z] = i===3 ? [35,-23.6] : i===9 ? [31.55,-15.6] : position(...layout.centerpiece);
     box(x, y + 0.42, z, 3.1, 0.84, 3.1, trim, true);
     const forms = [
       new T.LatheGeometry(
@@ -1032,7 +1045,7 @@ export function buildWorld(scene: T.Scene) {
   });
   const pathX = A * 0.57,
     poolX = pathX * 0.47,
-    poolDepth = D.gardenLength * 0.49;
+    poolDepth = D.gardenLength * .58;
   const nearPath = -A - 3,
     farPath = gardenEnd + 4.2;
   box(0, -0.18, courtZ, 2 * A, 0.36, D.gardenLength, "#a7b581");
@@ -1070,21 +1083,57 @@ export function buildWorld(scene: T.Scene) {
     );
   }
   box(0, 0.04, gardenEnd + 2.35, 2 * A, 0.08, 4.7, stone);
-  rail(-A + 0.3, gardenEnd + 0.3, A - 0.3, gardenEnd + 0.3, 0);
-  for (const side of [-1, 1])
-    rail(side * (A - 0.3), gardenEnd + 0.3, side * (A - 0.3), -A, 0);
+
+  for (const side of [-1,1]) {
+    rail(side*(A-.3),gardenEnd,side*(A-.3),gardenWing.north,0);
+    rail(side*(A-.3),gardenWing.south,side*(A-.3),-A,0);
+  }
+  const contemporary=buildContemporaryWing(scene,box,rail);
+  const sculptureTitle="Luminous Current";
+  const sculptureLabel="Three suspended loops hold layers of translucent color. Circle the work below or look down from the Immersive Art viewing gallery.";
+  const sculptureArt=contemporary.sculpture.children[0] as T.Mesh;
+  for(const position of [contemporary.focus.clone().setY(1.85),new T.Vector3(sculptureVoid.west+.45,H+1.42,-21.5)]){
+    exhibits.push({p:position,title:sculptureTitle,label:sculptureLabel,room:"Sculpture Hall",roomIndex:3,art:sculptureArt});
+  }
+  for(const [index,z] of [-18,-1,16].entries()){
+    const panel=artPanel(7,index,skyGallery.west+.37,H+2.5,z,-1);
+    exhibits.push({p:panel.position.clone(),title:["The air between","Weather study","Horizon, returning"][index],
+      label:"Layers of pigment trace the way light thins toward the horizon.",room:"Sky Gallery",roomIndex:7,art:panel});
+  }
   const water = new T.ShaderMaterial({
-    uniforms: { clock: { value: 0 } },
+    uniforms: { clock: { value: 0 }, night:{value:0}, sunset:{value:0} },
     vertexShader:
       "varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
     fragmentShader:
-      "varying vec2 v;uniform float clock;void main(){float wave=sin(v.y*83.+sin(v.x*14.+clock*.4)*2.+clock*.7);float shimmer=smoothstep(.87,1.,wave)*(.1+.22*pow(v.y,2.));gl_FragColor=vec4(mix(vec3(.27,.49,.46),vec3(.85,.86,.65),v.y*.6+shimmer),1.);}",
+      "varying vec2 v;uniform float clock,night,sunset;void main(){float wave=sin(v.y*83.+sin(v.x*14.+clock*.4)*2.+clock*.7);float shimmer=smoothstep(.82,1.,wave)*(.10+.24*pow(v.y,2.));vec3 base=mix(vec3(.24,.48,.46),vec3(.066,.13,.24),night);vec3 reflection=mix(vec3(.76,.87,.81),vec3(.98,.64,.39),sunset);reflection=mix(reflection,vec3(.41,.55,.74),night);gl_FragColor=vec4(mix(base,reflection,v.y*.37+shimmer),1.);}",
   });
   for (const side of [-1, 1]) {
     const surface = new T.Mesh(new T.PlaneGeometry(6, poolDepth - 0.4), water);
     surface.rotation.x = -Math.PI / 2;
     surface.position.set(side * poolX, 0.215, courtZ);
     scene.add(surface);
+  }
+  const waterLight=new T.ShaderMaterial({
+    depthWrite:false,transparent:true,uniforms:water.uniforms,
+    vertexShader:"varying vec2 p;void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    fragmentShader:`varying vec2 p; uniform float clock,night,sunset;
+      void main(){
+        float wave=sin(p.y*72.+sin(p.x*11.+clock*.8)*2.+clock*1.4);
+        float glow=smoothstep(.75,1.,wave)*sin(p.x*3.14159)*sin(p.y*3.14159);
+        gl_FragColor=vec4(.73,.92,.86,glow*.34*(1.-night)*(.9-.46*sunset));
+      }`,
+  });
+  for(const side of [-1,1]){
+    const reflection=new T.Mesh(new T.PlaneGeometry(1.8,poolDepth-1),waterLight);
+    reflection.rotation.x=-Math.PI/2;
+    reflection.position.set(side*(poolX+4.15),.048,courtZ);
+    scene.add(reflection);
+    const ledgeX=side*12, poolZ=terrace.end+3.3;
+    box(ledgeX,-terrace.drop+.055,poolZ,10,.11,1.65,stone,true);
+    const trough=new T.Mesh(new T.PlaneGeometry(9.7,1.35),water);
+    trough.rotation.x=-Math.PI/2;
+    trough.position.set(ledgeX,-terrace.drop+.115,poolZ);
+    scene.add(trough);
   }
   // Shallow reflecting basins sit between the roots, inside the planter rim.
   for (const side of [-1, 1]) {
@@ -1525,47 +1574,67 @@ export function buildWorld(scene: T.Scene) {
   }
   const immersive = roomPosition(9);
   ribbons.position.set(
-    immersive.side * (A + D.galleryDepth * galleryLayouts[9].centerpiece[0]),
+    immersive.side * (A + 13 * galleryLayouts[9].centerpiece[0]),
     immersive.y + 2,
-    immersive.z,
+    immersive.z+4.4,
   );
   scene.add(ribbons);
   const updateBirds=addSkyBirds(scene);
   let ribbonMode=-1;
+  let lightingMode:LightingMode="Late Noon";
+  let initialLighting=true, nightAmount=0, sunsetAmount=1, shadowClock=1;
+  const direction=new T.Vector3(), colorTarget=new T.Color();
+  function mixColor(color:T.Color, hex:number, blend:number) { color.lerp(colorTarget.setHex(hex),blend); }
+  function updateLighting(dt:number) {
+    const preset=lightingPresets[lightingMode];
+    const l=initialLighting?1:1-Math.exp(-dt*3.4);
+    initialLighting=false;
+    const towardNight=lightingMode==="Night"?1:0;
+    const towardSunset=lightingMode==="Late Noon"?1:0;
+    nightAmount=T.MathUtils.lerp(nightAmount,towardNight,l);
+    sunsetAmount=T.MathUtils.lerp(sunsetAmount,towardSunset,l);
+    direction.set(...preset.direction);
+    const needsShadow=sun.position.distanceToSquared(direction)>.015;
+    sun.position.lerp(direction,l);
+    mixColor(sun.color,preset.sun,l);
+    sun.intensity=T.MathUtils.lerp(sun.intensity,preset.direct,l);
+    mixColor(ambient.color,towardNight?0xa8c1fa:0xfff1dc,l);
+    mixColor(ambient.groundColor,towardNight?0xa89790:0xccae8b,l);
+    ambient.intensity=T.MathUtils.lerp(ambient.intensity,preset.ambient,l);
+    mixColor(fog.color,preset.fog,l);
+    mixColor(cloudMaterial.color,preset.cloud,l);
+    mixColor(glass.material.uniforms.tint.value,preset.cloud,l);
+    mixColor(vault.material.uniforms.tint.value,preset.cloud,l);
+    mixColor(sky.material.uniforms.horizon.value,preset.horizon,l);
+    mixColor(sky.material.uniforms.zenith.value,preset.zenith,l);
+    mixColor(sky.material.uniforms.lightColor.value,preset.sun,l);
+    sky.material.uniforms.lightDirection.value.copy(sun.position).normalize();
+    sky.material.uniforms.night.value=nightAmount;
+    for(const lamp of lamps)lamp.intensity=T.MathUtils.lerp(lamp.intensity,preset.lamps,l);
+    stairFill.intensity=103+77*nightAmount;
+    dapple.position.x=-sun.position.x/sun.position.y*4.5;
+    dapple.position.z=-sun.position.z/sun.position.y*(4.5+sunsetAmount*1.2);
+    dapple.scale.set(1+.18*sunsetAmount,1+.24*sunsetAmount,1);
+    dapple.material.opacity=(.29+.18*sunsetAmount)*(1-nightAmount);
+    water.uniforms.night.value=nightAmount;
+    water.uniforms.sunset.value=sunsetAmount;
+    shadowClock+=dt;
+    if(needsShadow && shadowClock>.12){shadowClock=0;return true;}
+    return false;
+  }
   return {
-    setLighting(mode: LightingMode) {
-      const preset = lightingPresets[mode],
-        night = mode === "Night";
-      sun.position.set(...preset.direction);
-      sun.color.setHex(preset.sun);
-      sun.intensity = preset.direct;
-      ambient.color.setHex(night ? 0xa8c1fa : 0xfff1dc);
-      ambient.groundColor.setHex(night ? 0xa89790 : 0xccae8b);
-      ambient.intensity = preset.ambient;
-      fog.color.setHex(preset.fog);
-      cloudMaterial.color.setHex(preset.cloud);
-      glass.material.uniforms.tint.value.setHex(preset.cloud);
-      vault.material.uniforms.tint.value.setHex(preset.cloud);
-      sky.material.uniforms.horizon.value.setHex(preset.horizon);
-      sky.material.uniforms.zenith.value.setHex(preset.zenith);
-      sky.material.uniforms.lightColor.value.setHex(preset.sun);
-      sky.material.uniforms.lightDirection.value.copy(sun.position).normalize();
-      sky.material.uniforms.night.value = Number(night);
-      lamps.forEach((lamp) => (lamp.intensity = preset.lamps));
-      stairFill.intensity = night ? 180 : 103;
-      // Keep the soft dapple aligned with the actual canopy shadow.
-      dapple.position.x = (-sun.position.x / sun.position.y) * 4.5;
-      dapple.position.z = (-sun.position.z / sun.position.y) * 4.5;
-      dapple.visible = !night;
-      dapple.material.opacity = mode === "Day" ? 0.29 : 0.43;
-    },
-    awaken() {
+    setLighting(mode:LightingMode) {
+      lightingMode=mode;
+      visitors.setLighting(mode);
+    },    awaken() {
       starField.visible = true;
     },
     blocks,
     exhibits,
     activities,
-    update(t: number, position: T.Vector3) {
+    update(t: number, position: T.Vector3, dt: number) {
+      const shadowChanged=updateLighting(dt);
+      contemporary.update(t,lightingMode,nightAmount,sunsetAmount,nightAmount);
       lightGallery(position);
       visitors.update(t);
 
@@ -1579,12 +1648,13 @@ export function buildWorld(scene: T.Scene) {
         });
       }
       ribbons.rotation.y=position.x*.15+t*(.13+mode*.08);
-      updateBirds(t);
+      updateBirds(t,nightAmount,1-nightAmount-sunsetAmount);
       planting.update(t);
       dapple.rotation.z = 0.035 * Math.sin(t * 0.28);
       water.uniforms.clock.value = t;
       canopy.forEach((m, i) => (m.rotation.y = 0.003 * Math.sin(t * 0.55 + i)));
       clouds.forEach((m, i) => (m.position.x += 0.001 * Math.sin(i + 1)));
+      return shadowChanged;
     },
   };
 }

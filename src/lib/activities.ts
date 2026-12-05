@@ -122,7 +122,7 @@ export function buildActivities(scene:T.Scene, box:Box, sign:Sign, blocks:number
     ink.strokeStyle="#7d8c70";ink.lineWidth=3;
     ink.strokeRect(x-w/2,z-h/2,w,h);ink.fillText(label,x,z+8);
   }
-  ink.font="19px Georgia";ink.fillText("Upper galleries via the two stairs beside the entrance hall",384,435);
+  ink.font="19px Georgia";ink.fillText("Upstairs: canopy balcony, Sculpture Hall overlook, Sky Gallery",384,435);
   const mapTexture=new T.CanvasTexture(map);mapTexture.colorSpace=T.SRGBColorSpace;
   const board=new T.Mesh(new T.PlaneGeometry(1.62,.98),new T.MeshBasicMaterial({map:mapTexture}));
   board.rotation.x=-Math.PI/2;
@@ -198,6 +198,10 @@ export function buildActivities(scene:T.Scene, box:Box, sign:Sign, blocks:number
   box(terraceX,2.84,gardenEnd+2.6,3.3,.16,1.45,oak);
   sign("Café Sol terrace",terraceX,2.55,gardenEnd+3.36,0,2.2);
   action(terraceX,1,gardenEnd+2.8,"Sit above the clouds",()=>note("Café Sol terrace","A quiet seat","The overlook is open to the sound of wind and birds."),true);
+  const poolSeatX=10.95;
+  bench(poolSeatX,0,courtZ+5,1.9);
+  action(poolSeatX,.8,courtZ+5,"Sit beside the reflecting pools",
+    ()=>note("Sculpture Garden","A place in the sun","Watch the birds, the canopy reflected in the water, and the lanterns after dark."),true);
   booklet(3,.57,gardenEnd+2.46,"#8b734d");
   action(3,.89,gardenEnd+2.33,"Read the garden clue",()=>{
     visit.record("clue","Garden clue · Find the brass leaf at the far side of Special Exhibitions.");

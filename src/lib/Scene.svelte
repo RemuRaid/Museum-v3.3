@@ -16,6 +16,8 @@
     spawnZ,
     southEnd,
     stairTop,
+    outerWall,
+    sculptureVoid,
   } from "./dimensions";
   let {
     active,
@@ -55,8 +57,6 @@
     delta = new Vector3();
   $effect(() => {
     world.setLighting(lighting);
-    renderer.toneMappingExposure = lightingPresets[lighting].exposure;
-    renderer.shadowMap.needsUpdate = true;
   });
   let yaw = 0,
     pitch = 0.12,
@@ -150,7 +150,8 @@
   useTask((dt) => {
     dt = Math.min(dt, 0.09);
     time += dt;
-    world.update(time, pos);
+    if(world.update(time, pos, dt))renderer.shadowMap.needsUpdate=true;
+    renderer.toneMappingExposure += (lightingPresets[lighting].exposure-renderer.toneMappingExposure)*(1-Math.exp(-dt*3));
     if(world.activities.animateDoors(dt)) renderer.shadowMap.needsUpdate=true;
     if (!started) {
       cam.position.set(-1.8, 2.1, spawnZ + 1);
@@ -218,7 +219,11 @@
     }
     onPrompt(seated ? "Stand up" : activity?.prompt() ?? (target ? "Inspect " + target.title : ""));
     onPlace(
-      Math.abs(pos.x) > D.atriumHalf
+      pos.x > outerWall && pos.y > 5 ? "Sky Gallery"
+        : pos.x >= sculptureVoid.west && pos.z >= sculptureVoid.north && pos.z <= sculptureVoid.south && pos.y < 3
+          ? "Sculpture Hall"
+        : pos.z < -1.5 * D.galleryWidth ? "Sculpture Garden"
+        : Math.abs(pos.x) > D.atriumHalf
         ? rooms[
             (pos.y >= D.floorHeight - 0.28 ? 6 : 0) +
               (pos.x > 0 ? 3 : 0) +

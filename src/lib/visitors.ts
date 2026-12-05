@@ -1,5 +1,6 @@
 import * as T from "three";
 import { courtZ, dimensions as D, gardenEnd, stairTop } from "./dimensions";
+import type { LightingMode } from "./lighting";
 
 type Station = {x:number;y:number;z:number;facing:number;seated?:boolean};
 export function addVisitors(scene: T.Scene, hosts: Station[] = []) {
@@ -10,7 +11,12 @@ export function addVisitors(scene: T.Scene, hosts: Station[] = []) {
     [{x:13.6,y:0,z:gardenEnd+6,facing:0},{x:13.6,y:0,z:courtZ-1,facing:1.5}],
     [{x:39,y:D.floorHeight,z:6.1,facing:-1.2},{x:40.5,y:D.floorHeight,z:6.3,facing:-1.2}],
     [{x:-18,y:D.floorHeight,z:0,facing:1.57},{x:-18,y:D.floorHeight,z:-6.5,facing:1.6}],
+    ...[-1,1].flatMap(side=>[0,1].map(i=>[
+      {x:side*13.6,y:0,z:-26-i*2,facing:0},
+      {x:side*13.6,y:0,z:courtZ-i*5,facing:side*1.57},
+    ])),
   ];
+  let lightingMode:LightingMode="Late Noon";
   const roamingCount=24;
   const count = roamingCount + routines.length + hosts.length;
   const dummy = new T.Object3D();
@@ -64,7 +70,7 @@ export function addVisitors(scene: T.Scene, hosts: Station[] = []) {
       targetX: x,
       targetZ: z,
       facing: station?.facing ?? angle,
-      routine, host, stop:0,
+      routine, host, stop:0, gardenVisitor: i>=roamingCount+6 && i<roamingCount+routines.length,
       inner,
       outer,
       y: station?.y ?? (upper ? D.floorHeight : 0),
@@ -80,7 +86,9 @@ export function addVisitors(scene: T.Scene, hosts: Station[] = []) {
       visitor.stop=(visitor.stop+1)%visitor.routine.length;
       const destination=visitor.routine[visitor.stop];
       visitor.targetX=destination.x;
-      visitor.targetZ=destination.z;
+      visitor.targetZ=visitor.gardenVisitor&&visitor.stop===1
+        ? (lightingMode==="Night"?-19:lightingMode==="Late Noon"?destination.z+11:destination.z)
+        : destination.z;
       return;
     }
     for (let attempt = 0; attempt < 18; attempt++) {
@@ -200,5 +208,5 @@ export function addVisitors(scene: T.Scene, hosts: Station[] = []) {
       mesh.instanceMatrix.needsUpdate = true;
   }
   update(0);
-  return { update, meshes: [skin, cloth, hair] };
+  return { update, setLighting(mode:LightingMode){lightingMode=mode;}, meshes: [skin, cloth, hair] };
 }

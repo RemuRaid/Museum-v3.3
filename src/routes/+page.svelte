@@ -21,6 +21,7 @@
   let journalRequest=$state(0);
   import { lightingModes, type LightingMode } from "$lib/lighting";
   let lighting = $state<LightingMode>("Late Noon");
+  $effect(() => sound?.setNight(lighting === "Night"));
   let Viewport = $state<typeof View>(),
     mode = $state<"start" | "play" | "pause" | "label">("start"),
     started = $state(false),
@@ -75,6 +76,7 @@
       if (!sound) {
         sound = ambience();
         sound.mute(muted);
+        sound.setNight(lighting === "Night");
       }
     } catch {
       /* Audio is optional. */
@@ -129,7 +131,7 @@
           {lighting}
           {touchInput}
           onPrompt={(v) => (prompt = v)}
-          onPlace={(v) => { place = v; sound?.setOutdoor(v === "Sculpture Garden"); sound?.setCafé(v === "Café Sol"); }}
+          onPlace={(v) => { place = v; sound?.setOutdoor(v === "Sculpture Garden"); sound?.setCafé(v); }}
           {journalRequest}
           onSound={(kind)=>sound?.effect(kind)}
           onInspect={inspect}
