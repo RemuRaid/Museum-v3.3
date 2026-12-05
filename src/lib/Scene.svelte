@@ -2,6 +2,7 @@
   import { useThrelte, useTask } from "@threlte/core";
   import { onMount } from "svelte";
   import { PerspectiveCamera, Vector3, MeshStandardMaterial } from "three";
+  import type { Activity } from "./activities";
   import { buildWorld } from "./world";
   import type { TouchInput } from "./TouchControls.svelte";
   import type { LightingMode } from "./lighting";
@@ -25,6 +26,8 @@
     onPrompt,
     onInspect,
     onPlace,
+    onSound,
+    journalRequest,
   }: {
     active: boolean;
     started: boolean;
@@ -34,6 +37,8 @@
     onPrompt: (v: string) => void;
     onInspect: (v: { title: string; label: string; room: string }) => void;
     onPlace: (v: string) => void;
+    onSound: (kind: "door" | "page" | "step") => void;
+    journalRequest: number;
   } = $props();
   const { scene, camera, renderer } = useThrelte();
   renderer.shadowMap.enabled = true;
@@ -59,6 +64,8 @@
     velocity = 0,
 
     target: (typeof world.exhibits)[number] | undefined;
+  let activity: Activity | undefined, seated=false, stepDistance=0;
+  $effect(() => { if(journalRequest) onInspect(world.activities.openJournal()); });
   function valid(x: number, z: number) {
     const y = pos.y,
       r = 0.28;
@@ -88,8 +95,20 @@
       e.preventDefault();
     }
     if (e.code === "KeyE" && !e.repeat) interact();
+    if (e.code === "KeyJ" && !e.repeat) onInspect(world.activities.openJournal());
   }
+
   function interact() {
+    if (seated) { seated=false; return; }
+    if (activity) {
+      const prompt=activity.prompt();
+      const result=activity.use();
+      if (prompt.startsWith("Open Main Hall")) onSound("door");
+      if (prompt.startsWith("Turn a folio")) onSound("page");
+      if (activity.seat) { seated=true;return; }
+      if (result) onInspect(result);
+      return;
+    }
     if (target) {
       if (target.roomIndex === 4) {
         world.awaken();
@@ -132,9 +151,10 @@
     dt = Math.min(dt, 0.09);
     time += dt;
     world.update(time, pos);
+    if(world.activities.animateDoors(dt)) renderer.shadowMap.needsUpdate=true;
     if (!started) {
       cam.position.set(-1.8, 2.1, spawnZ + 1);
-      cam.lookAt(0, 2.25, southEnd + 6);
+      cam.lookAt(0, 2.3, southEnd);
       return;
     }
     if (active) {
@@ -147,6 +167,8 @@
       const dx =
           Number(keys.has("KeyD")) - Number(keys.has("KeyA")) + touchInput.x,
         dz = Number(keys.has("KeyS")) - Number(keys.has("KeyW")) + touchInput.z;
+      if(seated && (dx!==0 || dz!==0)) seated=false;
+      const lastX=pos.x,lastZ=pos.z;
       const distance =
           ((touchInput.sprint || keys.has("ShiftLeft") || keys.has("ShiftRight")
             ? 7
@@ -171,17 +193,30 @@
           velocity = 0;
         }
       }
+      stepDistance+=Math.hypot(pos.x-lastX,pos.z-lastZ);
+      if(stepDistance>2){stepDistance=0;onSound("step");}
       if (pos.y < -5) pos.set(0, 0, spawnZ);
     }
     cam.position.copy(pos);
-    cam.position.y += 1.7;
+    cam.position.y += seated ? 1.18 : 1.7;
     cam.rotation.set(pitch, yaw, 0, "YXZ");
     cam.getWorldDirection(dir);
     target = world.exhibits.find((e) => {
       delta.copy(e.p).sub(cam.position);
       return delta.length() < 4.8 && delta.normalize().dot(dir) > 0.89;
     });
-    onPrompt(target ? "Inspect " + target.title : "");
+    let best=Infinity;
+    activity=undefined;
+    for(const candidate of world.activities.active){
+      if(!candidate.prompt()) continue;
+      delta.copy(candidate.position).sub(cam.position);
+      const distance=delta.length(), alignment=delta.normalize().dot(dir);
+      if(distance<4 && alignment>.86 && distance/alignment<best){
+        best=distance/alignment;
+        activity=candidate;
+      }
+    }
+    onPrompt(seated ? "Stand up" : activity?.prompt() ?? (target ? "Inspect " + target.title : ""));
     onPlace(
       Math.abs(pos.x) > D.atriumHalf
         ? rooms[
@@ -193,6 +228,8 @@
           ? "Sculpture Garden"
           : pos.z > southEnd
             ? "Arrival Room"
+            : pos.z > stairTop && pos.z < stairTop+14 && pos.y < 1 && Math.abs(pos.x) > D.atriumHalf-9
+              ? (pos.x<0 ? "Café Sol" : "Museum Shop")
             : pos.z > stairTop
               ? "Entrance Hall"
               : pos.y >= D.floorHeight - 0.28

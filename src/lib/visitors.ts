@@ -1,8 +1,18 @@
 import * as T from "three";
-import { dimensions as D } from "./dimensions";
+import { courtZ, dimensions as D, gardenEnd, stairTop } from "./dimensions";
 
-export function addVisitors(scene: T.Scene) {
-  const count = 26;
+type Station = {x:number;y:number;z:number;facing:number;seated?:boolean};
+export function addVisitors(scene: T.Scene, hosts: Station[] = []) {
+  const routines: Station[][] = [
+    [{x:-18.4,y:0,z:stairTop+6.1,facing:-1.5},{x:-19.3,y:0,z:stairTop+3.9,facing:0}],
+    [{x:18,y:0,z:stairTop+4.6,facing:-1.4},{x:18.1,y:0,z:stairTop+9.8,facing:-1.4}],
+    [{x:-13.6,y:0,z:courtZ+3,facing:-1.5},{x:-13.6,y:0,z:courtZ-6,facing:-1.5}],
+    [{x:13.6,y:0,z:gardenEnd+6,facing:0},{x:13.6,y:0,z:courtZ-1,facing:1.5}],
+    [{x:39,y:D.floorHeight,z:6.1,facing:-1.2},{x:40.5,y:D.floorHeight,z:6.3,facing:-1.2}],
+    [{x:-18,y:D.floorHeight,z:0,facing:1.57},{x:-18,y:D.floorHeight,z:-6.5,facing:1.6}],
+  ];
+  const roamingCount=24;
+  const count = roamingCount + routines.length + hosts.length;
   const dummy = new T.Object3D();
   const skin = new T.InstancedMesh(
     new T.IcosahedronGeometry(1, 2),
@@ -38,6 +48,9 @@ export function addVisitors(scene: T.Scene) {
       );
   }
   const visitors = Array.from({ length: count }, (_, i) => {
+    const routine=routines[i-roamingCount];
+    const host=hosts[i-roamingCount-routines.length];
+    const station=host??routine?.[0];
     const upper = i >= 15;
     const inner = (upper ? D.openingRadius : D.planterRadius) + 1.25;
     const outer = D.atriumHalf - 3;
@@ -50,10 +63,11 @@ export function addVisitors(scene: T.Scene) {
       z,
       targetX: x,
       targetZ: z,
-      facing: angle,
+      facing: station?.facing ?? angle,
+      routine, host, stop:0,
       inner,
       outer,
-      y: upper ? D.floorHeight : 0,
+      y: station?.y ?? (upper ? D.floorHeight : 0),
       speed: 0.7 + Math.random() * 0.45,
       wait: Math.random() * 3,
       phase: Math.random() * 6,
@@ -61,6 +75,14 @@ export function addVisitors(scene: T.Scene) {
     };
   });
   function chooseDestination(visitor: (typeof visitors)[number]) {
+    if(visitor.host)return;
+    if(visitor.routine){
+      visitor.stop=(visitor.stop+1)%visitor.routine.length;
+      const destination=visitor.routine[visitor.stop];
+      visitor.targetX=destination.x;
+      visitor.targetZ=destination.z;
+      return;
+    }
     for (let attempt = 0; attempt < 18; attempt++) {
       const angle = Math.random() * Math.PI * 2;
       const length = 2.5 + Math.random() * 5.5;
@@ -108,9 +130,14 @@ export function addVisitors(scene: T.Scene) {
           visitor.z += (dz / distance) * step;
           visitor.phase += step * 6;
           walking = true;
-          if (step >= distance) visitor.wait = 0.7 + Math.random() * 5;
+          if (step >= distance) visitor.wait = visitor.routine ? 6 + Math.random()*8 : 1.4 + Math.random() * 7;
         }
       } else {
+        if(visitor.routine && visitor.wait>0){
+          const bearing=visitor.routine[visitor.stop].facing;
+          const turn=Math.atan2(Math.sin(bearing-visitor.facing),Math.cos(bearing-visitor.facing));
+          visitor.facing+=T.MathUtils.clamp(turn,-dt*2,dt*2);
+        }
         visitor.wait -= dt;
         if (visitor.wait <= 0) chooseDestination(visitor);
       }
@@ -134,7 +161,7 @@ export function addVisitors(scene: T.Scene) {
       ) {
         dummy.position.set(
           x + Math.cos(facing) * offset * scale,
-          y + height * scale,
+          y + (visitor.host?.seated ? (elongation === 0.276 ? .32 : height-.38) : height) * scale,
           z - Math.sin(facing) * offset * scale,
         );
         dummy.rotation.set(swing, facing, 0, "YXZ");

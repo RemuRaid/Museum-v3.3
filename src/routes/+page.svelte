@@ -18,6 +18,7 @@
     interact: false,
   };
   let touch = $state(false);
+  let journalRequest=$state(0);
   import { lightingModes, type LightingMode } from "$lib/lighting";
   let lighting = $state<LightingMode>("Late Noon");
   let Viewport = $state<typeof View>(),
@@ -128,7 +129,9 @@
           {lighting}
           {touchInput}
           onPrompt={(v) => (prompt = v)}
-          onPlace={(v) => { place = v; sound?.setOutdoor(v === "Sculpture Garden"); }}
+          onPlace={(v) => { place = v; sound?.setOutdoor(v === "Sculpture Garden"); sound?.setCafé(v === "Café Sol"); }}
+          {journalRequest}
+          onSound={(kind)=>sound?.effect(kind)}
           onInspect={inspect}
         />
       </svelte:boundary>{/if}
@@ -167,7 +170,7 @@
           </p>{:else}
           <div><kbd>W A S D</kbd> Move <kbd>Shift</kbd> Sprint</div>
           <div>
-            <kbd>Mouse</kbd> Look <kbd>E</kbd> Inspect <kbd>Esc</kbd> Pause
+            <kbd>Mouse</kbd> Look <kbd>E</kbd> Inspect <kbd>J</kbd> Journal <kbd>Esc</kbd> Pause
           </div>
         {/if}<button class="link" onclick={() => (settings = !settings)}>
           Look sensitivity
@@ -199,6 +202,7 @@
         </p>
         {#if mode === "pause"}
           {@render lightingControl()}
+          <button class="link" onclick={()=>journalRequest++}>Open visitor journal</button>
           <label>
             Look sensitivity <input
               type="range"
@@ -406,6 +410,7 @@
     color: #284335;
     padding: 35px;
   }
+  .card p { white-space: pre-line; }
   .card {
     max-width: min(92vw, 440px);
   }
@@ -462,7 +467,8 @@
     .caption {
       display: none;
     }
-    .card {
+    .card p { white-space: pre-line; }
+  .card {
       max-height: calc(100dvh - 1rem);
       overflow: auto;
     }

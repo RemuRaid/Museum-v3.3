@@ -38,6 +38,32 @@ export function ambience() {
   air.gain.value=.09;
   breeze.connect(low).connect(air).connect(outdoors);
   breeze.start();
+  const chatter=ctx.createBufferSource(), voices=ctx.createBiquadFilter();
+  const café=ctx.createGain(), cadence=ctx.createOscillator(), modulation=ctx.createGain();
+  chatter.buffer=wind;chatter.loop=true;
+  voices.type="bandpass";voices.frequency.value=550;voices.Q.value=.7;
+  café.gain.value=0;
+  const murmur=ctx.createGain();murmur.gain.value=.45;
+  cadence.frequency.value=1.27;modulation.gain.value=.29;
+  cadence.connect(modulation).connect(murmur.gain);
+  chatter.connect(voices).connect(murmur).connect(café).connect(master);
+  cadence.start();chatter.start();
+
+  function effect(kind:"door"|"page"|"step"){
+    const now=ctx.currentTime;
+    const noise=ctx.createBufferSource(), filter=ctx.createBiquadFilter(), envelope=ctx.createGain();
+    noise.buffer=wind;
+    filter.type="bandpass";
+    filter.frequency.value=kind==="page"?1800:kind==="door"?380:190;
+    filter.Q.value=kind==="door"?1.4:.65;
+    const length=kind==="door"?.63:kind==="page"?.17:.085;
+    envelope.gain.setValueAtTime(.0001,now);
+    envelope.gain.linearRampToValueAtTime(kind==="door"?.2:kind==="page"?.07:.034,now+.015);
+    envelope.gain.exponentialRampToValueAtTime(.0001,now+length);
+    noise.connect(filter).connect(envelope).connect(master);
+    noise.start(now,Math.random());
+    noise.stop(now+length+.02);
+  }
 
   let birdTimer:number;
   function birds() {
@@ -61,8 +87,14 @@ export function ambience() {
   playChord();
   const musicTimer=window.setInterval(playChord,8500);
   birdTimer=window.setTimeout(birds,1300);
-  let outdoor=false;
+  let outdoor=false, inCafé=false;
   return {
+    effect,
+    setCafé(value:boolean) {
+      if(value===inCafé)return;
+      inCafé=value;
+      café.gain.setTargetAtTime(value?.055:0,ctx.currentTime,.55);
+    },
     setOutdoor(value:boolean) {
       if(value===outdoor)return;
       outdoor=value;

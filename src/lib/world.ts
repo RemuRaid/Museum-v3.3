@@ -1,3 +1,4 @@
+import { buildActivities } from "./activities";
 import { addSkyBirds } from "./skyBirds";
 import { glazing } from "./glazing";
 import {
@@ -359,50 +360,32 @@ export function buildWorld(scene: T.Scene) {
       true,
     );
   }
-  const portal = (foyerDoor.left + foyerDoor.right) / 2;
-  box(
-    portal,
-    4.35,
-    southEnd,
-    foyerDoor.right - foyerDoor.left,
-    1.15,
-    0.42,
-    trim,
-    true,
-  );
-  const screenZ = foyerMid + 0.55;
-  box(-1, 2.45, screenZ, 10, 4.9, 0.42, foyerWall, true);
-
-  const wainscot="#ad916f";
-  box(-1,.48,screenZ+.235,10,.96,.06,wainscot);
-  box(-1,1,screenZ+.27,10,.09,.13,trim);
-  sign("THE MUSEUM OF WORLDS",-1,3.12,screenZ+.25,0,5.7);
-  sign("Main Hall  →",-1,2.4,screenZ+.25,0,3.2);
+  const doorZ=southEnd+.235;
   for(const side of [-1,1]){
+    box(side*1.57,1.18,doorZ,.16,2.36,.46,trim,true);
     const wall=side*(foyerHalf-.2);
-    box(wall,.49,foyerMid,.11,.98,foyerDepth,wainscot);
+    box(wall,.49,foyerMid,.11,.98,foyerDepth,"#ad916f");
     box(wall,1,foyerMid,.19,.09,foyerDepth,trim);
     box(wall,4.53,foyerMid,.28,.19,foyerDepth,trim);
     for(const z of [foyerMid-3,foyerMid+1,foyerMid+5]){
       box(wall,2.77,z,.3,3.65,.3,trim);
       box(wall,.17,z,.46,.34,.49,stone);
     }
-    const jamb=portal+side*1.5;
-    box(jamb,1.19,screenZ,.18,2.38,.44,trim);
-    box(jamb+side*.16,1.17,screenZ+.66,.13,2.34,1.3,"#35493b");
-    for(const h of [.62,1.72])box(jamb+side*.085,h,screenZ+.65,.035,.8,1.03,"#58664f");
-    box(jamb+side*.077,1.09,screenZ+1.13,.055,.22,.055,gold);
   }
-  mesh(new T.TorusGeometry(1.5,.11,10,48,Math.PI),trim,portal,2.38,screenZ+.1);
-  sign("Main Hall",portal,4.27,screenZ+.13,0,2.3);
-  sign("Atrium",portal,3.98,southEnd+.25,0,2.5);
-  const deskZ=screenZ+2.7;
-  box(-3.8,.89,deskZ,2.35,.15,1.08,wood,true);
-  for(const x of [-4.74,-2.86])for(const z of [deskZ-.39,deskZ+.39]){
-    box(x,.42,z,.14,.84,.14,wood,true);
-  }
-  for(let i=0;i<7;i++)box(-3.8+(i%2)*.055,1+i*.054,deskZ,.87,.046,.61,i%2?"#a18160":"#35493b");
-  sign("Visitor guides",-3.8,.73,deskZ+.55,0,1.6);
+  const transom=new T.Shape();
+  transom.moveTo(-1.5,0);
+  transom.absarc(0,0,1.5,Math.PI,0,true);
+  transom.closePath();
+  mesh(new T.ShapeGeometry(transom),"#394d40",0,2.34,southEnd);
+  const archFill=new T.Shape();
+  archFill.moveTo(-1.5,2.34);
+  archFill.absarc(0,2.34,1.5,Math.PI,0,true);
+  archFill.lineTo(1.5,4.9);
+  archFill.lineTo(-1.5,4.9);
+  archFill.closePath();
+  mesh(new T.ExtrudeGeometry(archFill,{depth:.32,bevelEnabled:false}),foyerWall,0,0,southEnd-.16);
+  mesh(new T.TorusGeometry(1.5,.11,10,48,Math.PI),trim,0,2.34,doorZ);
+  sign("Main Hall",0,4.26,doorZ+.03,0,2.55);
   const sconce = new T.MeshStandardMaterial({
     color: "#ffe4aa",
     emissive: "#eaaa55",
@@ -422,12 +405,12 @@ export function buildWorld(scene: T.Scene) {
 
   for(const z of [foyerMid-3,foyerMid+1,foyerMid+5])
     box(0,4.57,z,2*foyerHalf,.18,.22,trim);
-  for(const x of [-2,5.5]){
-    box(x,4.27,screenZ+1.7,.055,.6,.055,gold);
-    box(x,3.98,screenZ+1.7,.69,.13,.52,gold);
-    box(x,3.88,screenZ+1.7,.55,.1,.4,trim).material=sconce;
+  for(const x of [-3,3]){
+    box(x,4.27,foyerMid+1.7,.055,.6,.055,gold);
+    box(x,3.98,foyerMid+1.7,.69,.13,.52,gold);
+    box(x,3.88,foyerMid+1.7,.55,.1,.4,trim).material=sconce;
     const light=new T.PointLight("#ffdaae",37,9,2);
-    light.position.set(x,3.7,screenZ+1.7);
+    light.position.set(x,3.7,foyerMid+1.7);
     scene.add(light);
   }
   const archRadius = stairInner - 0.7;
@@ -538,50 +521,6 @@ export function buildWorld(scene: T.Scene) {
         );
     }
     box(side * (A - 0.18), 7, hallMid, 0.36, 14, D.stairRun, stone, true);
-    box(side * (A - 3), 2.1, hallMid + 3.3, 6, 4.2, 0.3, trim, true);
-    box(side * (A - 3), 4.3, hallMid, 6, 0.3, 6.8, trim);
-    sign(
-      side < 0 ? "Café Sol" : "Museum Shop",
-      side * (A - 3),
-      3.2,
-      hallMid + 3.12,
-      Math.PI,
-    );
-    if (side < 0)
-      for (const dz of [-1.4, 1.4]) {
-        const x = side * (A - 3),
-          z = hallMid + dz;
-        cyl(x, 0.54, z, 0.12, 1.08, gold);
-        cyl(x, 1.08, z, 0.87, 0.13, wood);
-        blocks.push([x - 0.87, x + 0.87, z - 0.87, z + 0.87, 0, 1.2]);
-        cyl(x, 1.24, z, 0.11, 0.2, trim);
-        for (const dx of [-1.35, 1.35]) {
-          cyl(x + dx, 0.32, z, 0.14, 0.64, gold);
-          cyl(x + dx, 0.62, z, 0.38, 0.12, wood);
-          blocks.push([
-            x + dx - 0.38,
-            x + dx + 0.38,
-            z - 0.38,
-            z + 0.38,
-            0,
-            0.7,
-          ]);
-        }
-      }
-    else
-      for (let j = 0; j < 3; j++) {
-        box(A - 3, 1 + j * 0.7, hallMid + 2.8, 4, 0.14, 0.6, wood, true);
-        for (let k = 0; k < 8; k++)
-          box(
-            A - 4.6 + k * 0.42,
-            1.3 + j * 0.7,
-            hallMid + 2.8,
-            0.22,
-            0.43,
-            0.3,
-            rooms[k][1],
-          );
-      }
   }
   for (let j = 0; j < 64; j++) {
     const a = (j * Math.PI) / 32,
@@ -1493,9 +1432,11 @@ export function buildWorld(scene: T.Scene) {
   dapple.rotation.x = -Math.PI / 2;
   dapple.position.set(1, 0.031, 0);
   scene.add(dapple);
-  const visitors = addVisitors(scene);
+  const activities = buildActivities(scene, box, sign, blocks);
+  const visitors = addVisitors(scene, activities.hosts);
   const animated = new Set<T.Object3D>([
     ...visitors.meshes,
+    activities.comparison,
     ...planting.meshes,
     ...canopy,
     ...clouds,
@@ -1537,6 +1478,7 @@ export function buildWorld(scene: T.Scene) {
       !visitors.meshes.some((visitorMesh) => visitorMesh === object) &&
       !planting.meshes.some((plantMesh) => plantMesh === object) &&
       !clouds.includes(object) &&
+      object !== activities.comparison &&
       !object.material.transparent
     ) {
       object.castShadow = true;
@@ -1589,6 +1531,7 @@ export function buildWorld(scene: T.Scene) {
   );
   scene.add(ribbons);
   const updateBirds=addSkyBirds(scene);
+  let ribbonMode=-1;
   return {
     setLighting(mode: LightingMode) {
       const preset = lightingPresets[mode],
@@ -1621,16 +1564,27 @@ export function buildWorld(scene: T.Scene) {
     },
     blocks,
     exhibits,
+    activities,
     update(t: number, position: T.Vector3) {
       lightGallery(position);
       visitors.update(t);
+
+      const mode=activities.ribbonMode();
+      if(mode!==ribbonMode){
+        ribbonMode=mode;
+        const palettes=[["#afa3f1","#69c5e6","#e9bb8a"],["#e67e95","#ffcf7a","#b97ad4"],["#7edebd","#c6e4a9","#8b9fed"]];
+        ribbons.children.forEach((strip,i)=>{
+          const material=(strip as T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>).material;
+          material.color.set(palettes[mode][i%3]);
+        });
+      }
+      ribbons.rotation.y=position.x*.15+t*(.13+mode*.08);
       updateBirds(t);
       planting.update(t);
       dapple.rotation.z = 0.035 * Math.sin(t * 0.28);
       water.uniforms.clock.value = t;
       canopy.forEach((m, i) => (m.rotation.y = 0.003 * Math.sin(t * 0.55 + i)));
       clouds.forEach((m, i) => (m.position.x += 0.001 * Math.sin(i + 1)));
-      ribbons.rotation.y = position.x * 0.15 + t * 0.13;
     },
   };
 }

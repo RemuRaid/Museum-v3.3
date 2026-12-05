@@ -12,7 +12,15 @@ export function addSkyBirds(scene: T.Scene) {
   }),14);
   flock.frustumCulled=false;
   scene.add(flock);
+  const butterflies=new T.InstancedMesh(
+    new T.PlaneGeometry(.16,.095),
+    new T.MeshBasicMaterial({color:"#dca969",side:T.DoubleSide}),
+    8,
+  );
+  butterflies.frustumCulled=false;
+  scene.add(butterflies);
   const bird=new T.Object3D(),wing=new T.Object3D();
+  const matrix=new T.Matrix4();
   return (time:number)=>{
     for(let i=0;i<7;i++){
       const angle=time*.095-i*.16, radius=24+i*1.65;
@@ -24,9 +32,18 @@ export function addSkyBirds(scene: T.Scene) {
         wing.scale.x=side;
         wing.rotation.z=side*(.18+Math.sin(time*5.2+i)*.71);
         wing.updateMatrix();
-        flock.setMatrixAt(i*2+(side+1)/2,bird.matrix.clone().multiply(wing.matrix));
+        flock.setMatrixAt(i*2+(side+1)/2,matrix.multiplyMatrices(bird.matrix,wing.matrix));
       }
     }
     flock.instanceMatrix.needsUpdate=true;
+    for(let i=0;i<8;i++){
+      const phase=time*.7+i*2.37;
+      bird.position.set((i%2?1:-1)*(16.7+Math.sin(phase)*.63),
+        .82+Math.sin(phase*1.61)*.35,gardenEnd+9+i*1.65+Math.cos(phase)*.58);
+      bird.rotation.set(Math.sin(time*13+i)*1.15,phase,0);
+      bird.updateMatrix();
+      butterflies.setMatrixAt(i,bird.matrix);
+    }
+    butterflies.instanceMatrix.needsUpdate=true;
   };
 }
