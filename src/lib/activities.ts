@@ -142,8 +142,13 @@ export function buildActivities(scene:T.Scene, box:Box, sign:Sign, blocks:number
   for(const side of [-1,1]){
     const x=side*(A-4.5), entry=roomMid-1.7;
     box(x,4.32,roomMid,9,.2,13.4,stone);
-    box(x,2.08,roomMid+6.7,9,4.16,.24,stone,true);
-    box(x,2.08,roomMid-6.7,9,4.16,.24,stone,true);
+    // Open the ends onto the side aisles, which connect around the stairs.
+    for(const z of [roomMid-6.7,roomMid+6.7]){
+      box(side*(A-8.2),2.08,z,1.6,4.16,.24,stone,true);
+      box(side*(A-2.15),2.08,z,4.3,4.16,.24,stone,true);
+      box(side*(A-5.85),3.6,z,3.1,1.12,.24,oak,true);
+    }
+    sign(side<0?"Café Sol":"Museum Shop",side*(A-5.85),3.55,roomMid-6.84,Math.PI,2.65);
     box(side*(A-9),3.84,entry,.28,1.1,3.4,oak,true);
     sign(side<0?"Café Sol":"Museum Shop",side*(A-9.17),3.74,entry,(-side*Math.PI)/2,3);
     for(const z of [entry-1.75,entry+1.75])box(side*(A-9),1.75,z,.27,3.5,.28,brass,true);
