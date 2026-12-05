@@ -107,7 +107,6 @@ export function buildActivities(scene:T.Scene, box:Box, sign:Sign, blocks:number
   const infoX=-7.5, infoZ=18.8;
   table(infoX,0,infoZ,2.7,1.15);
   sign("Information & tours",infoX,1.05,infoZ+.6,0,2.5);
-  sign("West galleries • Garden • East galleries",infoX,2.58,infoZ-.5,0,5.2);
   const map=document.createElement("canvas");
   map.width=768;map.height=464;
   const ink=map.getContext("2d")!;
@@ -125,8 +124,9 @@ export function buildActivities(scene:T.Scene, box:Box, sign:Sign, blocks:number
   }
   ink.font="19px Georgia";ink.fillText("Upper galleries via the two stairs beside the entrance hall",384,435);
   const mapTexture=new T.CanvasTexture(map);mapTexture.colorSpace=T.SRGBColorSpace;
-  const board=new T.Mesh(new T.PlaneGeometry(2.4,1.45),new T.MeshBasicMaterial({map:mapTexture}));
-  board.position.set(infoX,2.01,infoZ-.52);
+  const board=new T.Mesh(new T.PlaneGeometry(1.62,.98),new T.MeshBasicMaterial({map:mapTexture}));
+  board.rotation.x=-Math.PI/2;
+  board.position.set(infoX-.36,.973,infoZ);
   scene.add(board);
   hosts.push({x:infoX,y:0,z:infoZ-.98,facing:Math.PI});
   action(infoX,1.32,infoZ+.6,"Ask for directions",()=>{
@@ -135,7 +135,6 @@ export function buildActivities(scene:T.Scene, box:Box, sign:Sign, blocks:number
   });
   booklet(infoX+.8,1.01,infoZ+.17);
   action(infoX+.8,1.05,infoZ+.32,"Open visitor journal",openJournal);
-  sign("Café Sol  ←   •   Museum Shop  →",0,2.58,stairTop+.42,0,5.6);
 
   // Long, open-front rooms with clear circulation between the landing and the displays.
   const roomMid=stairTop+7.2;
@@ -161,7 +160,6 @@ export function buildActivities(scene:T.Scene, box:Box, sign:Sign, blocks:number
   const pastryCase=new T.Mesh(new T.BoxGeometry(1.66,.52,.66),new T.MeshPhysicalMaterial({color:"#c5dfdf",transparent:true,opacity:.26,roughness:.15,depthWrite:false}));
   pastryCase.position.set(caféX-.72,1.39,caféZ);scene.add(pastryCase);
   for(let i=0;i<6;i++)box(caféX-1.33+i*.23,1.19,caféZ,.17,.12,.23,i%2?"#bc783e":"#dfa467");
-  sign("Tea • Pear tart • Honey cake",caféX,2.03,caféZ-.65,0,3.2);
   hosts.push({x:caféX+.95,y:0,z:caféZ-.82,facing:Math.PI});
   action(caféX,1.41,caféZ+.58,"Read café menu",()=>note("Café Sol","From the counter","Cloud-mint tea, warm pear tart, and honey cake. The trees beside the garden paths are the best place to hear the birds."));
   for(const dz of [-.6,2.6]){
@@ -200,7 +198,6 @@ export function buildActivities(scene:T.Scene, box:Box, sign:Sign, blocks:number
   box(terraceX,2.84,gardenEnd+2.6,3.3,.16,1.45,oak);
   sign("Café Sol terrace",terraceX,2.55,gardenEnd+3.36,0,2.2);
   action(terraceX,1,gardenEnd+2.8,"Sit above the clouds",()=>note("Café Sol terrace","A quiet seat","The overlook is open to the sound of wind and birds."),true);
-  sign("Cloud terrace",3,1.32,gardenEnd+2.08,0,1.8);
   booklet(3,.57,gardenEnd+2.46,"#8b734d");
   action(3,.89,gardenEnd+2.33,"Read the garden clue",()=>{
     visit.record("clue","Garden clue · Find the brass leaf at the far side of Special Exhibitions.");
